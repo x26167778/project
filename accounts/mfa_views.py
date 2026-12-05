@@ -14,6 +14,13 @@ from django.views.decorators.http import require_http_methods
 
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from audit.models import AuditLog
+from audit.services import log_event
+
+
+# ==========================================
+# USER ROLE VALIDATION
+# ==========================================
 
 def check_user_role(user):
 
@@ -26,6 +33,10 @@ def check_user_role(user):
     if roles not in ({"Employee"}, {"Manager"}):
         raise PermissionDenied("Invalid user role.")
 
+
+# ==========================================
+# MFA AUTHENTICATOR REGISTRATION
+# ==========================================
 
 @login_required
 @never_cache
@@ -55,9 +66,18 @@ def mfa_setup(request):
 
         token = request.POST.get("token", "").strip()
 
+        # Validate OTP format.
+
         if not re.fullmatch(r"[0-9]{6}", token):
 
             error = "Please enter a valid six-digit code."
+
+            log_event(
+                action=AuditLog.Action.MFA_FAILED,
+                status=AuditLog.Status.FAILED,
+                request=request,
+                description="Invalid OTP format during MFA registration."
+            )
 
         else:
 
@@ -73,12 +93,26 @@ def mfa_setup(request):
 
                 allowed, _ = device.verify_is_allowed()
 
+                # Check whether verification is throttled.
+
                 if not allowed:
 
                     error = (
                         "Too many failed attempts. "
                         "Please wait before trying again."
                     )
+
+                    log_event(
+                        action=AuditLog.Action.MFA_LOCKOUT,
+                        status=AuditLog.Status.BLOCKED,
+                        request=request,
+                        description=(
+                            "MFA registration verification blocked "
+                            "due to repeated failed attempts."
+                        )
+                    )
+
+                # Verify the authenticator OTP.
 
                 elif device.verify_token(token):
 
@@ -89,11 +123,35 @@ def mfa_setup(request):
 
                     request.session.cycle_key()
 
+                    # Record successful authenticator registration.
+
+                    log_event(
+                        action=AuditLog.Action.MFA_SETUP,
+                        status=AuditLog.Status.SUCCESS,
+                        request=request,
+                        description=(
+                            "Authenticator successfully registered "
+                            "and initial MFA verification completed."
+                        )
+                    )
+
                     return redirect("accounts:dashboard")
 
                 else:
 
                     error = "Invalid or expired verification code."
+
+                    log_event(
+                        action=AuditLog.Action.MFA_FAILED,
+                        status=AuditLog.Status.FAILED,
+                        request=request,
+                        description=(
+                            "Invalid, expired or reused OTP "
+                            "during MFA registration."
+                        )
+                    )
+
+    # Generate the authenticator QR code.
 
     qr = qrcode.make(device.config_url)
 
@@ -114,6 +172,10 @@ def mfa_setup(request):
         }
     )
 
+
+# ==========================================
+# MFA AUTHENTICATOR VERIFICATION
+# ==========================================
 
 @login_required
 @never_cache
@@ -139,9 +201,18 @@ def mfa_verify(request):
 
         token = request.POST.get("token", "").strip()
 
+        # Validate OTP format.
+
         if not re.fullmatch(r"[0-9]{6}", token):
 
             error = "Please enter a valid six-digit code."
+
+            log_event(
+                action=AuditLog.Action.MFA_FAILED,
+                status=AuditLog.Status.FAILED,
+                request=request,
+                description="Invalid OTP format during MFA verification."
+            )
 
         else:
 
@@ -155,6 +226,8 @@ def mfa_verify(request):
 
                 allowed, _ = device.verify_is_allowed()
 
+                # Check whether verification is throttled.
+
                 if not allowed:
 
                     error = (
@@ -162,17 +235,51 @@ def mfa_verify(request):
                         "Please wait before trying again."
                     )
 
+                    log_event(
+                        action=AuditLog.Action.MFA_LOCKOUT,
+                        status=AuditLog.Status.BLOCKED,
+                        request=request,
+                        description=(
+                            "MFA verification blocked due to "
+                            "repeated failed attempts."
+                        )
+                    )
+
+                # Successful OTP verification.
+
                 elif device.verify_token(token):
 
                     django_otp.login(request, device)
 
                     request.session.cycle_key()
 
+                    log_event(
+                        action=AuditLog.Action.MFA_SUCCESS,
+                        status=AuditLog.Status.SUCCESS,
+                        request=request,
+                        description=(
+                            "Authenticator verification successful. "
+                            "Multi-factor authentication completed."
+                        )
+                    )
+
                     return redirect("accounts:dashboard")
+
+                # Failed OTP verification.
 
                 else:
 
                     error = "Invalid or expired verification code."
+
+                    log_event(
+                        action=AuditLog.Action.MFA_FAILED,
+                        status=AuditLog.Status.FAILED,
+                        request=request,
+                        description=(
+                            "Invalid, expired or reused OTP "
+                            "during MFA verification."
+                        )
+                    )
 
     return render(
         request,

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}
+Recovery Verification | SecureLeave
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-md-6">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body p-4 text-center">
+
+                <h3 class="mb-3">
+                    Recovery Code Verification
+                </h3>
+
+                <p class="text-muted">
+                    Enter one of your previously saved
+                    recovery codes to access your account.
+                </p>
+
+                {% if error %}
+
+                <div class="alert alert-danger">
+                    {{ error }}
+                </div>
+
+                {% endif %}
+
+                <form method="post">
+
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+
+                        <label for="recovery_code"
+                               class="form-label">
+
+                            Recovery Code
+
+                        </label>
+
+                        <input
+                            type="text"
+                            name="recovery_code"
+                            id="recovery_code"
+                            class="form-control form-control-lg text-center"
+                            placeholder="XXXX-XXXX-XXXX-XXXX"
+                            maxlength="19"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            required
+                            autofocus
+                        >
+
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        Verify Recovery Code
+
+                    </button>
+
+                </form>
+
+                <a href="{% url 'accounts:mfa_verify' %}"
+                   class="btn btn-outline-secondary w-100 mt-3">
+
+                    Back to Authenticator Verification
+
+                </a>
+
+                <p class="text-muted small mt-3 mb-0">
+
+                    Each recovery code can only be used once.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

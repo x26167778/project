@@ -37,12 +37,13 @@ class MFARequiredMiddleware:
 
         allowed_urls = {
 
-            "accounts:login",
-            "accounts:logout",
-            "accounts:mfa_setup",
-            "accounts:mfa_verify",
+    "accounts:login",
+    "accounts:logout",
+    "accounts:mfa_setup",
+    "accounts:mfa_verify",
+    "accounts:recovery_verify",
 
-        }
+}
 
         if current_url in allowed_urls:
 

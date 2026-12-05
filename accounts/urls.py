@@ -3,6 +3,7 @@ from django.contrib.auth.views import LogoutView
 
 from . import views
 from . import mfa_views
+from . import recovery_views
 
 
 app_name = "accounts"
@@ -38,6 +39,18 @@ urlpatterns = [
         "mfa/verify/",
         mfa_views.mfa_verify,
         name="mfa_verify"
+    ),
+
+    path(
+        "mfa/recovery/",
+        recovery_views.recovery_codes,
+        name="recovery_codes"
+    ),
+
+    path(
+        "mfa/recovery/verify/",
+        recovery_views.recovery_verify,
+        name="recovery_verify"
     ),
 
 ]

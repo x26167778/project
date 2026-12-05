@@ -84,6 +84,30 @@ MFA Verification | SecureLeave
 
                 </p>
 
+                <!-- Recovery Code Authentication -->
+
+                <hr class="my-4">
+
+                <p class="text-muted mb-3">
+
+                    Cannot access your authenticator?
+
+                </p>
+
+                <a href="{% url 'accounts:recovery_verify' %}"
+                   class="btn btn-outline-secondary w-100">
+
+                    Use a Recovery Code
+
+                </a>
+
+                <p class="text-muted small mt-3 mb-0">
+
+                    You can use one of your previously
+                    saved recovery codes to access your account.
+
+                </p>
+
             </div>
 
         </div>
