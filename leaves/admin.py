@@ -1,17 +1,17 @@
 from django.contrib import admin
-
-from .models import LeaveRequest, LeaveType
+from .models import LeaveType, LeaveRequest
 
 
 @admin.register(LeaveType)
 class LeaveTypeAdmin(admin.ModelAdmin):
-    list_display = ("name", "description")
+    list_display = ("id", "name", "description")
     search_fields = ("name",)
 
 
 @admin.register(LeaveRequest)
 class LeaveRequestAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "employee",
         "leave_type",
         "start_date",
@@ -19,7 +19,19 @@ class LeaveRequestAdmin(admin.ModelAdmin):
         "status",
         "created_at",
     )
-    list_filter = ("status", "leave_type", "start_date")
-    search_fields = ("employee__username", "reason")
+
+    list_filter = (
+        "status",
+        "leave_type",
+        "start_date",
+    )
+
+    search_fields = (
+        "employee__username",
+        "employee__email",
+        "reason",
+    )
+
     readonly_fields = ("created_at",)
-    date_hierarchy = "start_date"
+
+    ordering = ("-created_at",)
