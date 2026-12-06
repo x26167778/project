@@ -1,3 +1,4 @@
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -229,6 +230,8 @@ def leave_cancel(request, pk):
 @role_required("Manager", "leaves.view_leaverequest")
 def manager_dashboard(request):
 
+    # Retrieve employee leave requests.
+
     others = LeaveRequest.objects.select_related(
         "employee",
         "leave_type"
@@ -236,9 +239,13 @@ def manager_dashboard(request):
         employee=request.user
     )
 
+    # Retrieve pending leave requests.
+
     pending = others.filter(
         status=LeaveRequest.Status.PENDING
     ).order_by("start_date")
+
+    # Retrieve recently decided leave requests.
 
     decided = others.filter(
         status__in=[
@@ -247,12 +254,36 @@ def manager_dashboard(request):
         ]
     ).order_by("-created_at")[:10]
 
+    # ======================================
+    # MANAGER AUDIT TRAIL
+    # ======================================
+
+    # Retrieve only leave-related audit events.
+    # Authentication and security events are excluded.
+
+    recent_audit_logs = AuditLog.objects.filter(
+        action__in=[
+            AuditLog.Action.LEAVE_CREATED,
+            AuditLog.Action.LEAVE_UPDATED,
+            AuditLog.Action.LEAVE_CANCELLED,
+            AuditLog.Action.LEAVE_DELETED,
+            AuditLog.Action.LEAVE_APPROVED,
+            AuditLog.Action.LEAVE_REJECTED,
+        ]
+    ).order_by(
+        "-created_at",
+        "-pk"
+    )[:10]
+
+    # Render the Manager dashboard.
+
     return render(
         request,
         "leaves/manager_dashboard.html",
         {
             "pending": pending,
-            "decided": decided
+            "decided": decided,
+            "recent_audit_logs": recent_audit_logs,
         }
     )
 
@@ -325,6 +356,7 @@ def leave_decide(request, pk, decision):
     )
 
     return redirect("manager_dashboard")
+
 
 # ==========================================
 # EMPLOYEE - PERMANENTLY DELETE LEAVE REQUEST

@@ -1,64 +1,597 @@
+
 {% extends "base.html" %}
-{% block title %}Manager dashboard | SecureLeave{% endblock %}
+
+{% block title %}
+Manager Dashboard | SecureLeave
+{% endblock %}
+
 {% block content %}
-<h1 class="h3 mb-3">Pending leave requests</h1>
+
+<!-- ====================================== -->
+<!-- MANAGER DASHBOARD HEADING -->
+<!-- ====================================== -->
+
+<div class="mb-4">
+
+    <h1 class="h3 mb-2">
+        Manager Dashboard
+    </h1>
+
+    <p class="text-muted mb-0">
+
+        Manage employee leave requests and monitor
+        recent leave activities.
+
+    </p>
+
+</div>
+
+
+<!-- ====================================== -->
+<!-- PENDING LEAVE REQUESTS -->
+<!-- ====================================== -->
+
+<h2 class="h5 mb-3">
+
+    <i class="bi bi-hourglass-split me-2"></i>
+
+    Pending Leave Requests
+
+</h2>
 
 <div class="card shadow-sm mb-4">
-  <table class="table mb-0 align-middle">
-    <thead>
-      <tr>
-        <th>Employee</th><th>Type</th><th>Start</th><th>End</th><th>Reason</th><th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for leave in pending %}
-      <tr>
-        <td>{{ leave.employee.username }}</td>
-        <td>{{ leave.leave_type }}</td>
-        <td>{{ leave.start_date }}</td>
-        <td>{{ leave.end_date }}</td>
-        <td>{{ leave.reason }}</td>
-        <td class="text-end text-nowrap">
-          <form method="post" action="{% url 'leave_approve' leave.pk %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-success">Approve</button>
-          </form>
-          <form method="post" action="{% url 'leave_reject' leave.pk %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-danger">Reject</button>
-          </form>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="text-center text-muted py-4">No pending requests.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+
+    <div class="table-responsive">
+
+        <table class="table table-hover mb-0 align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>Employee</th>
+                    <th>Type</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Reason</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for leave in pending %}
+
+                <tr>
+
+                    <td>
+                        {{ leave.employee.username }}
+                    </td>
+
+                    <td>
+                        {{ leave.leave_type }}
+                    </td>
+
+                    <td>
+                        {{ leave.start_date }}
+                    </td>
+
+                    <td>
+                        {{ leave.end_date }}
+                    </td>
+
+                    <td>
+                        {{ leave.reason }}
+                    </td>
+
+                    <td class="text-nowrap">
+
+                        {% if perms.leaves.change_leaverequest %}
+
+                        <!-- Approve Leave -->
+
+                        <form method="post"
+                              action="{% url 'leave_approve' leave.pk %}"
+                              class="d-inline">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-success">
+
+                                <i class="bi bi-check-lg me-1"></i>
+
+                                Approve
+
+                            </button>
+
+                        </form>
+
+
+                        <!-- Reject Leave -->
+
+                        <form method="post"
+                              action="{% url 'leave_reject' leave.pk %}"
+                              class="d-inline">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-sm btn-danger">
+
+                                <i class="bi bi-x-lg me-1"></i>
+
+                                Reject
+
+                            </button>
+
+                        </form>
+
+                        {% else %}
+
+                        <span class="text-muted small">
+
+                            No actions available
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="6"
+                        class="text-center text-muted py-4">
+
+                        No pending leave requests.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </div>
 
-<h2 class="h5 mb-3">Recently decided</h2>
-<div class="card shadow-sm">
-  <table class="table mb-0 align-middle">
-    <thead>
-      <tr><th>Employee</th><th>Type</th><th>Start</th><th>End</th><th>Status</th></tr>
-    </thead>
-    <tbody>
-      {% for leave in decided %}
-      <tr>
-        <td>{{ leave.employee.username }}</td>
-        <td>{{ leave.leave_type }}</td>
-        <td>{{ leave.start_date }}</td>
-        <td>{{ leave.end_date }}</td>
-        <td>
-          <span class="badge {% if leave.status == 'APPROVED' %}text-bg-success{% else %}text-bg-danger{% endif %}">
-            {{ leave.get_status_display }}
-          </span>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5" class="text-center text-muted py-4">Nothing decided yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+
+<!-- ====================================== -->
+<!-- RECENTLY DECIDED LEAVE REQUESTS -->
+<!-- ====================================== -->
+
+<h2 class="h5 mb-3">
+
+    <i class="bi bi-clipboard-check me-2"></i>
+
+    Recently Decided
+
+</h2>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover mb-0 align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>Employee</th>
+                    <th>Type</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for leave in decided %}
+
+                <tr>
+
+                    <td>
+                        {{ leave.employee.username }}
+                    </td>
+
+                    <td>
+                        {{ leave.leave_type }}
+                    </td>
+
+                    <td>
+                        {{ leave.start_date }}
+                    </td>
+
+                    <td>
+                        {{ leave.end_date }}
+                    </td>
+
+                    <td>
+
+                        {% if leave.status == "Approved" or leave.status == "APPROVED" %}
+
+                        <span class="badge bg-success">
+
+                            Approved
+
+                        </span>
+
+                        {% elif leave.status == "Rejected" or leave.status == "REJECTED" %}
+
+                        <span class="badge bg-danger">
+
+                            Rejected
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge bg-secondary">
+
+                            {{ leave.get_status_display }}
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="5"
+                        class="text-center text-muted py-4">
+
+                        No recently decided requests.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </div>
+
+
+<!-- ====================================== -->
+<!-- MANAGER AUDIT TRAIL -->
+<!-- ====================================== -->
+
+<section id="audit-trail" class="mt-4 mb-4">
+
+    <!-- Audit Trail Heading -->
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-3">
+
+        <div>
+
+            <h2 class="h5 mb-2">
+
+                <i class="bi bi-clock-history me-2"></i>
+
+                Recent Audit Activity
+
+            </h2>
+
+            <p class="text-muted small mb-0">
+
+                Monitor the latest 10 leave-related activities.
+
+            </p>
+
+        </div>
+
+        <span class="badge bg-secondary">
+
+            <i class="bi bi-lock me-1"></i>
+
+            Read Only
+
+        </span>
+
+    </div>
+
+
+    <!-- Audit Trail Table -->
+
+    <div class="card shadow-sm">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover
+                          align-middle mb-0"
+                   id="auditTrailTable">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Log ID</th>
+
+                        <th>Username</th>
+
+                        <th>Activity</th>
+
+                        <th>Request ID</th>
+
+                        <th>Status</th>
+
+                        <th>Description</th>
+
+                        <th>Date &amp; Time</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for log in recent_audit_logs %}
+
+                    <tr>
+
+                        <!-- Audit Log ID -->
+
+                        <td class="text-muted">
+
+                            #{{ log.pk }}
+
+                        </td>
+
+
+                        <!-- Username -->
+
+                        <td>
+
+                            <i class="bi bi-person-circle me-1"></i>
+
+                            <span class="fw-semibold">
+
+                                {{ log.username|default:"Unknown" }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- Audit Activity -->
+
+                        <td>
+
+                            {% if log.action == "LEAVE_CREATED" %}
+
+                            <span class="text-primary">
+
+                                <i class="bi bi-plus-circle me-1"></i>
+
+                                Leave Created
+
+                            </span>
+
+                            {% elif log.action == "LEAVE_UPDATED" %}
+
+                            <span class="text-primary">
+
+                                <i class="bi bi-pencil-square me-1"></i>
+
+                                Leave Updated
+
+                            </span>
+
+                            {% elif log.action == "LEAVE_CANCELLED" %}
+
+                            <span class="text-warning">
+
+                                <i class="bi bi-x-circle me-1"></i>
+
+                                Leave Cancelled
+
+                            </span>
+
+                            {% elif log.action == "LEAVE_DELETED" %}
+
+                            <span class="text-danger">
+
+                                <i class="bi bi-trash me-1"></i>
+
+                                Leave Deleted
+
+                            </span>
+
+                            {% elif log.action == "LEAVE_APPROVED" %}
+
+                            <span class="text-success">
+
+                                <i class="bi bi-check-circle me-1"></i>
+
+                                Leave Approved
+
+                            </span>
+
+                            {% elif log.action == "LEAVE_REJECTED" %}
+
+                            <span class="text-danger">
+
+                                <i class="bi bi-x-circle me-1"></i>
+
+                                Leave Rejected
+
+                            </span>
+
+                            {% else %}
+
+                                {{ log.get_action_display }}
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Leave Request ID -->
+
+                        <td>
+
+                            {% if log.object_id %}
+
+                            #{{ log.object_id }}
+
+                            {% else %}
+
+                            <span class="text-muted">
+
+                                —
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Audit Status -->
+
+                        <td>
+
+                            {% if log.status == "SUCCESS" %}
+
+                            <span class="badge bg-success">
+
+                                Success
+
+                            </span>
+
+                            {% elif log.status == "FAILED" %}
+
+                            <span class="badge bg-danger">
+
+                                Failed
+
+                            </span>
+
+                            {% elif log.status == "BLOCKED" %}
+
+                            <span class="badge bg-warning">
+
+                                Blocked
+
+                            </span>
+
+                            {% else %}
+
+                            <span class="badge bg-secondary">
+
+                                {{ log.get_status_display }}
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Audit Description -->
+
+                        <td class="small text-muted">
+
+                            {{ log.description }}
+
+                        </td>
+
+
+                        <!-- Audit Timestamp -->
+
+                        <td class="text-nowrap">
+
+                            <div>
+
+                                {{ log.created_at|date:"d M Y" }}
+
+                            </div>
+
+                            <small class="text-muted">
+
+                                {{ log.created_at|date:"H:i:s T" }}
+
+                            </small>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="text-center text-muted py-5">
+
+                            <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
+
+                            No audit activities available.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- Audit Trail Footer -->
+
+        <div class="card-footer bg-white
+                    d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 py-3">
+
+            <small class="text-muted">
+
+                Showing {{ recent_audit_logs|length }}
+                of up to 10 recent audit records.
+
+            </small>
+
+            <small class="text-muted">
+
+                <i class="bi bi-shield-check me-1"></i>
+
+                Historical audit records are retained.
+
+            </small>
+
+        </div>
+
+    </div>
+
+</section>
+
 {% endblock %}

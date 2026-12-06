@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}
+Recovery Codes | SecureLeave
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-md-8">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body p-4">
+
+                <h3 class="text-center mb-3">
+                    MFA Recovery Codes
+                </h3>
+
+                <p class="text-muted text-center">
+                    Use recovery codes when you cannot
+                    access your authenticator application.
+                </p>
+
+                <div class="alert alert-info">
+
+                    Available recovery codes:
+                    <strong>{{ available_count }}</strong>
+
+                </div>
+
+                {% if generated_codes %}
+
+                <div class="alert alert-warning">
+
+                    <strong>Important:</strong>
+
+                    Save these recovery codes in a safe
+                    place. They will not be displayed again.
+
+                    Each code can only be used once.
+
+                </div>
+
+                <div class="row g-3 mb-4">
+
+                    {% for code in generated_codes %}
+
+                    <div class="col-md-6">
+
+                        <div class="border rounded
+                                    bg-light p-3
+                                    text-center">
+
+                            <code class="fs-6 text-dark">
+                                {{ code }}
+                            </code>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                {% endif %}
+
+                <form method="post"
+                      onsubmit="return confirm(
+                      'Generating new codes will invalidate
+                      your previous unused recovery codes.'
+                      .replace(/\s+/g, ' ')
+                      );">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+
+                        {% if available_count %}
+
+                            Regenerate Recovery Codes
+
+                        {% else %}
+
+                            Generate Recovery Codes
+
+                        {% endif %}
+
+                    </button>
+
+                </form>
+
+                <a href="{% url 'accounts:dashboard' %}"
+                   class="btn btn-outline-secondary
+                          w-100 mt-3">
+
+                    Return to Dashboard
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
